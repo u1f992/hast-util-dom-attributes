@@ -29,7 +29,7 @@ function findElementSpace(
 
 function stringifyAttributeValue(
   info: ReturnType<typeof find>,
-  initialValue: unknown,
+  initialValue: NonNullable<hast.Element["properties"]>[string],
 ): string | null {
   let value = initialValue;
 

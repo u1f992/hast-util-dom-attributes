@@ -13,7 +13,7 @@ const DIV = {
 };
 
 // FIXME: remove this test for hast@3
-test("without properties (v2) => null", () => {
+void test("without properties (v2) => null", () => {
   const e = { ...DIV };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
@@ -21,98 +21,98 @@ test("without properties (v2) => null", () => {
 });
 
 // FIXME: remove this test for hast@3
-test("properties: undefined (v2) => null", () => {
+void test("properties: undefined (v2) => null", () => {
   const e = { ...DIV, properties: undefined };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test('does not contain "foo" => null', () => {
+void test('does not contain "foo" => null', () => {
   const e = { ...DIV, properties: {} };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test('true => ""', () => {
+void test('true => ""', () => {
   const e = { ...DIV, properties: { foo: true } };
   assert.strictEqual(toHtml(e), "<div foo></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "");
 });
 
-test("false => null", () => {
+void test("false => null", () => {
   const e = { ...DIV, properties: { foo: false } };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test('42 => "42"', () => {
+void test('42 => "42"', () => {
   const e = { ...DIV, properties: { foo: 42 } };
   assert.strictEqual(toHtml(e), '<div foo="42"></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "42");
 });
 
-test('0 => "0"', () => {
+void test('0 => "0"', () => {
   const e = { ...DIV, properties: { foo: 0 } };
   assert.strictEqual(toHtml(e), '<div foo="0"></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "0");
 });
 
-test('"bar" => "bar"', () => {
+void test('"bar" => "bar"', () => {
   const e = { ...DIV, properties: { foo: "bar" } };
   assert.strictEqual(toHtml(e), '<div foo="bar"></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "bar");
 });
 
-test('"" => ""', () => {
+void test('"" => ""', () => {
   const e = { ...DIV, properties: { foo: "" } };
   assert.strictEqual(toHtml(e), '<div foo=""></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "");
 });
 
-test('[42, "bar"] => "42 bar"', () => {
+void test('[42, "bar"] => "42 bar"', () => {
   const e = { ...DIV, properties: { foo: [42, "bar"] } };
   assert.strictEqual(toHtml(e), '<div foo="42 bar"></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "42 bar");
 });
 
-test('[] => ""', () => {
+void test('[] => ""', () => {
   const e = { ...DIV, properties: { foo: [] } };
   assert.strictEqual(toHtml(e), '<div foo=""></div>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), true);
   assert.strictEqual(getAttribute(e, "foo"), "");
 });
 
-test("null => null", () => {
+void test("null => null", () => {
   const e = { ...DIV, properties: { foo: null } };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test("undefined => null", () => {
+void test("undefined => null", () => {
   const e = { ...DIV, properties: { foo: undefined } };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test("NaN => null", () => {
+void test("NaN => null", () => {
   const e = { ...DIV, properties: { foo: NaN } };
   assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
   assert.strictEqual(hasAttribute(e, "foo"), false);
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
-test('string value for a boolean attribute => ""', () => {
+void test('string value for a boolean attribute => ""', () => {
   const e = {
     ...DIV,
     tagName: "input" as const,
@@ -123,7 +123,7 @@ test('string value for a boolean attribute => ""', () => {
   assert.strictEqual(getAttribute(e, "disabled"), "");
 });
 
-test('attribute name as an overloaded boolean value => ""', () => {
+void test('attribute name as an overloaded boolean value => ""', () => {
   const e = {
     ...DIV,
     tagName: "a" as const,
@@ -134,7 +134,7 @@ test('attribute name as an overloaded boolean value => ""', () => {
   assert.strictEqual(getAttribute(e, "download"), "");
 });
 
-test("SVG attribute name mapping", () => {
+void test("SVG attribute name mapping", () => {
   const e = {
     ...DIV,
     tagName: "svg" as const,
@@ -145,7 +145,7 @@ test("SVG attribute name mapping", () => {
   assert.strictEqual(getAttribute(e, "stroke-linecap"), "round");
 });
 
-test("SVG descendant attribute name mapping with root", () => {
+void test("SVG descendant attribute name mapping with root", () => {
   const circle = {
     ...DIV,
     tagName: "circle" as const,
@@ -174,13 +174,12 @@ test("SVG descendant attribute name mapping with root", () => {
   assert.strictEqual(getAttribute(circle, "stroke-linecap", { root: unrelatedRoot }), null);
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function deleteProperty(obj: any, key: PropertyKey) {
   delete obj[key];
   return obj;
 }
 
-test("prerequisites: all notations are converted to string with fromHtml", () => {
+void test("prerequisites: all notations are converted to string with fromHtml", () => {
   assert.deepStrictEqual(
     deleteProperty(fromHtml("<div foo></div>", { fragment: true }).children[0], "position"),
     {
@@ -222,7 +221,7 @@ test("prerequisites: all notations are converted to string with fromHtml", () =>
   );
 });
 
-test("class => className mapping", () => {
+void test("class => className mapping", () => {
   assert.deepStrictEqual(
     deleteProperty(fromHtml('<div class="a"></div>', { fragment: true }).children[0], "position"),
     {
@@ -263,7 +262,7 @@ test("class => className mapping", () => {
   );
 });
 
-test("comma-separated attribute such as accept", () => {
+void test("comma-separated attribute such as accept", () => {
   assert.deepStrictEqual(
     deleteProperty(
       fromHtml('<div accept="a,b"></div>', { fragment: true }).children[0],
@@ -333,7 +332,7 @@ test("comma-separated attribute such as accept", () => {
   );
 });
 
-test('toHtml also accept "data-foo"', () => {
+void test('toHtml also accept "data-foo"', () => {
   assert.deepStrictEqual(
     deleteProperty(
       fromHtml('<div data-foo="a b"></div>', { fragment: true }).children[0],

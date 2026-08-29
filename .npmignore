@@ -1,8 +1,8 @@
 src/
 dist/*.test.*
 tsconfig.json
-eslint.config.js
 oxfmt.config.ts
+oxlint.config.ts
 node_modules/
 .git/
 .github/
