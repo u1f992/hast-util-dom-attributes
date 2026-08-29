@@ -1,6 +1,7 @@
 src/
 tests/
 tsconfig.json
+tsconfig.tools.json
 oxfmt.config.ts
 oxlint.config.ts
 node_modules/

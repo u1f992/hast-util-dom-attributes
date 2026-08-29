@@ -5,8 +5,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "lint": "tsc --noEmit oxlint.config.ts && oxlint --fix src tests",
-    "format": "tsc --noEmit oxfmt.config.ts && oxfmt \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "lint": "tsc --project tsconfig.tools.json && oxlint --fix src tests",
+    "format": "tsc --project tsconfig.tools.json && oxfmt \"src/**/*.ts\" \"tests/**/*.ts\"",
     "build": "tsc",
     "test": "tsc --project tests && node --test \"tests/**/*.test.ts\""
   },
@@ -27,7 +27,7 @@
     "oxfmt": "^0.65.0",
     "oxlint": "^1.80.0",
     "oxlint-tsgolint": "^7.0.2001",
-    "typescript": "^5.9.2"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "property-information": "^7.1.0"
