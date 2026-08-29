@@ -1,4 +1,4 @@
-import { hasAttribute, getAttribute } from "./index.js";
+import { hasAttribute, getAttribute } from "../src/index.ts";
 
 import type * as hast from "hast";
 import { fromHtml } from "hast-util-from-html";

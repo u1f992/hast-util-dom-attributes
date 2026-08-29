@@ -1,5 +1,5 @@
 src/
-dist/*.test.*
+tests/
 tsconfig.json
 oxfmt.config.ts
 oxlint.config.ts

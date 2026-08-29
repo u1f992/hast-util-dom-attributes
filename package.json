@@ -5,10 +5,10 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "lint": "tsc --noEmit oxlint.config.ts && oxlint --fix src",
-    "format": "tsc --noEmit oxfmt.config.ts && oxfmt \"src/**/*.ts\"",
+    "lint": "tsc --noEmit oxlint.config.ts && oxlint --fix src tests",
+    "format": "tsc --noEmit oxfmt.config.ts && oxfmt \"src/**/*.ts\" \"tests/**/*.ts\"",
     "build": "tsc",
-    "test": "node --test \"dist/**/*.test.js\""
+    "test": "tsc --project tests && node --test \"tests/**/*.test.ts\""
   },
   "keywords": [],
   "author": "Koutaro Mukai",
