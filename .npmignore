@@ -2,7 +2,7 @@ src/
 dist/*.test.*
 tsconfig.json
 eslint.config.js
-prettier.config.js
+oxfmt.config.ts
 node_modules/
 .git/
 .github/

@@ -140,11 +140,7 @@ test("SVG attribute name mapping", () => {
     tagName: "svg" as const,
     properties: { strokeLinecap: "round" },
   };
-  assert.strictEqual(
-    toHtml(e),
-    '<svg stroke-linecap="round"></svg>',
-    "prerequisite",
-  );
+  assert.strictEqual(toHtml(e), '<svg stroke-linecap="round"></svg>', "prerequisite");
   assert.strictEqual(hasAttribute(e, "stroke-linecap"), true);
   assert.strictEqual(getAttribute(e, "stroke-linecap"), "round");
 });
@@ -175,10 +171,7 @@ test("SVG descendant attribute name mapping with root", () => {
   assert.strictEqual(getAttribute(circle, "stroke-linecap"), null);
   assert.strictEqual(getAttribute(circle, "stroke-linecap", { root }), "round");
   assert.strictEqual(hasAttribute(circle, "stroke-linecap", { root }), true);
-  assert.strictEqual(
-    getAttribute(circle, "stroke-linecap", { root: unrelatedRoot }),
-    null,
-  );
+  assert.strictEqual(getAttribute(circle, "stroke-linecap", { root: unrelatedRoot }), null);
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -189,10 +182,7 @@ function deleteProperty(obj: any, key: PropertyKey) {
 
 test("prerequisites: all notations are converted to string with fromHtml", () => {
   assert.deepStrictEqual(
-    deleteProperty(
-      fromHtml("<div foo></div>", { fragment: true }).children[0],
-      "position",
-    ),
+    deleteProperty(fromHtml("<div foo></div>", { fragment: true }).children[0], "position"),
     {
       type: "element",
       tagName: "div",
@@ -201,10 +191,7 @@ test("prerequisites: all notations are converted to string with fromHtml", () =>
     },
   );
   assert.deepStrictEqual(
-    deleteProperty(
-      fromHtml("<div foo=42></div>", { fragment: true }).children[0],
-      "position",
-    ),
+    deleteProperty(fromHtml("<div foo=42></div>", { fragment: true }).children[0], "position"),
     {
       type: "element",
       tagName: "div",
@@ -213,10 +200,7 @@ test("prerequisites: all notations are converted to string with fromHtml", () =>
     },
   );
   assert.deepStrictEqual(
-    deleteProperty(
-      fromHtml('<div foo=""></div>', { fragment: true }).children[0],
-      "position",
-    ),
+    deleteProperty(fromHtml('<div foo=""></div>', { fragment: true }).children[0], "position"),
     {
       type: "element",
       tagName: "div",
@@ -240,10 +224,7 @@ test("prerequisites: all notations are converted to string with fromHtml", () =>
 
 test("class => className mapping", () => {
   assert.deepStrictEqual(
-    deleteProperty(
-      fromHtml('<div class="a"></div>', { fragment: true }).children[0],
-      "position",
-    ),
+    deleteProperty(fromHtml('<div class="a"></div>', { fragment: true }).children[0], "position"),
     {
       type: "element",
       tagName: "div",
@@ -273,18 +254,9 @@ test("class => className mapping", () => {
     "prerequisite",
   );
 
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { className: "a" } }, "class"),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { className: ["a"] } }, "class"),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { className: "a b" } }, "class"),
-    "a b",
-  );
+  assert.strictEqual(getAttribute({ ...DIV, properties: { className: "a" } }, "class"), "a");
+  assert.strictEqual(getAttribute({ ...DIV, properties: { className: ["a"] } }, "class"), "a");
+  assert.strictEqual(getAttribute({ ...DIV, properties: { className: "a b" } }, "class"), "a b");
   assert.strictEqual(
     getAttribute({ ...DIV, properties: { className: ["a", "b"] } }, "class"),
     "a b",
@@ -352,18 +324,9 @@ test("comma-separated attribute such as accept", () => {
     "prerequisite",
   );
 
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { accept: "a" } }, "accept"),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { accept: ["a"] } }, "accept"),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute({ ...DIV, properties: { accept: "a b" } }, "accept"),
-    "a b",
-  );
+  assert.strictEqual(getAttribute({ ...DIV, properties: { accept: "a" } }, "accept"), "a");
+  assert.strictEqual(getAttribute({ ...DIV, properties: { accept: ["a"] } }, "accept"), "a");
+  assert.strictEqual(getAttribute({ ...DIV, properties: { accept: "a b" } }, "accept"), "a b");
   assert.strictEqual(
     getAttribute({ ...DIV, properties: { accept: ["a", "b"] } }, "accept"),
     "a, b",
@@ -411,8 +374,7 @@ test('toHtml also accept "data-foo"', () => {
   );
   assert.deepStrictEqual(
     deleteProperty(
-      fromHtml('<div data-foo="a" data-foo="b"></div>', { fragment: true })
-        .children[0],
+      fromHtml('<div data-foo="a" data-foo="b"></div>', { fragment: true }).children[0],
       "position",
     ),
     {
@@ -425,33 +387,18 @@ test('toHtml also accept "data-foo"', () => {
     "prerequisite",
   );
 
+  assert.strictEqual(getAttribute({ ...DIV, properties: { dataFoo: "a" } }, "data-foo"), "a");
+  assert.strictEqual(getAttribute({ ...DIV, properties: { "data-foo": "a" } }, "data-foo"), "a");
   assert.strictEqual(
-    getAttribute({ ...DIV, properties: { dataFoo: "a" } }, "data-foo"),
+    getAttribute({ ...DIV, properties: { dataFoo: "a", "data-foo": "b" } }, "data-foo"),
     "a",
   );
   assert.strictEqual(
-    getAttribute({ ...DIV, properties: { "data-foo": "a" } }, "data-foo"),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute(
-      { ...DIV, properties: { dataFoo: "a", "data-foo": "b" } },
-      "data-foo",
-    ),
-    "a",
-  );
-  assert.strictEqual(
-    getAttribute(
-      { ...DIV, properties: { "data-foo": "b", dataFoo: "a" } },
-      "data-foo",
-    ),
+    getAttribute({ ...DIV, properties: { "data-foo": "b", dataFoo: "a" } }, "data-foo"),
     "b",
   );
   assert.strictEqual(
-    getAttribute(
-      { ...DIV, properties: { dataFoo: null, "data-foo": "b" } },
-      "data-foo",
-    ),
+    getAttribute({ ...DIV, properties: { dataFoo: null, "data-foo": "b" } }, "data-foo"),
     "b",
   );
 });

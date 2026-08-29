@@ -13,16 +13,13 @@ function findElementSpace(
   space: Space,
 ): Space | undefined {
   const children =
-    parent.type === "element" &&
-    parent.tagName === "template" &&
-    space === "html"
+    parent.type === "element" && parent.tagName === "template" && space === "html"
       ? (parent.content?.children ?? [])
       : parent.children;
 
   for (const child of children) {
     if (child.type !== "element") continue;
-    const childSpace =
-      space === "html" && child.tagName === "svg" ? "svg" : space;
+    const childSpace = space === "html" && child.tagName === "svg" ? "svg" : space;
     if (child === target) return childSpace;
     const descendantSpace = findElementSpace(child, target, childSpace);
     if (descendantSpace) return descendantSpace;
@@ -38,10 +35,7 @@ function stringifyAttributeValue(
 
   if (info.overloadedBoolean && (value === info.attribute || value === "")) {
     value = true;
-  } else if (
-    info.boolean ||
-    (info.overloadedBoolean && typeof value !== "string")
-  ) {
+  } else if (info.boolean || (info.overloadedBoolean && typeof value !== "string")) {
     value = Boolean(value);
   }
 
@@ -55,9 +49,7 @@ function stringifyAttributeValue(
   }
   if (value === true) return "";
   if (Array.isArray(value)) {
-    return value
-      .map((item) => String(item))
-      .join(info.commaSeparated ? ", " : " ");
+    return value.map((item) => String(item)).join(info.commaSeparated ? ", " : " ");
   }
   return String(value);
 }
@@ -67,29 +59,18 @@ export function getAttribute(
   qualifiedName: string,
   options?: Readonly<GetAttributeOptions>,
 ): string | null {
-  const rootSpace = options?.root
-    ? findElementSpace(options.root, element, "html")
-    : undefined;
+  const rootSpace = options?.root ? findElementSpace(options.root, element, "html") : undefined;
   const schema =
-    rootSpace === "svg" ||
-    (rootSpace === undefined && element.tagName === "svg")
-      ? svg
-      : html;
+    rootSpace === "svg" || (rootSpace === undefined && element.tagName === "svg") ? svg : html;
   const requestedInfo = find(schema, qualifiedName);
   const requestedAttribute =
-    schema.space === "html"
-      ? requestedInfo.attribute.toLowerCase()
-      : requestedInfo.attribute;
-  const props = (element.properties ?? {}) as NonNullable<
-    hast.Element["properties"]
-  >;
+    schema.space === "html" ? requestedInfo.attribute.toLowerCase() : requestedInfo.attribute;
+  const props = (element.properties ?? {}) as NonNullable<hast.Element["properties"]>;
 
   for (const propertyName in props) {
     const propertyInfo = find(schema, propertyName);
     const propertyAttribute =
-      schema.space === "html"
-        ? propertyInfo.attribute.toLowerCase()
-        : propertyInfo.attribute;
+      schema.space === "html" ? propertyInfo.attribute.toLowerCase() : propertyInfo.attribute;
     if (propertyAttribute !== requestedAttribute) continue;
     const value = stringifyAttributeValue(propertyInfo, props[propertyName]);
     if (value !== null) return value;
