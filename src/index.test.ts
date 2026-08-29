@@ -105,6 +105,82 @@ test("undefined => null", () => {
   assert.strictEqual(getAttribute(e, "foo"), null);
 });
 
+test("NaN => null", () => {
+  const e = { ...DIV, properties: { foo: NaN } };
+  assert.strictEqual(toHtml(e), "<div></div>", "prerequisite");
+  assert.strictEqual(hasAttribute(e, "foo"), false);
+  assert.strictEqual(getAttribute(e, "foo"), null);
+});
+
+test('string value for a boolean attribute => ""', () => {
+  const e = {
+    ...DIV,
+    tagName: "input" as const,
+    properties: { disabled: "false" },
+  };
+  assert.strictEqual(toHtml(e), "<input disabled>", "prerequisite");
+  assert.strictEqual(hasAttribute(e, "disabled"), true);
+  assert.strictEqual(getAttribute(e, "disabled"), "");
+});
+
+test('attribute name as an overloaded boolean value => ""', () => {
+  const e = {
+    ...DIV,
+    tagName: "a" as const,
+    properties: { download: "download" },
+  };
+  assert.strictEqual(toHtml(e), "<a download></a>", "prerequisite");
+  assert.strictEqual(hasAttribute(e, "download"), true);
+  assert.strictEqual(getAttribute(e, "download"), "");
+});
+
+test("SVG attribute name mapping", () => {
+  const e = {
+    ...DIV,
+    tagName: "svg" as const,
+    properties: { strokeLinecap: "round" },
+  };
+  assert.strictEqual(
+    toHtml(e),
+    '<svg stroke-linecap="round"></svg>',
+    "prerequisite",
+  );
+  assert.strictEqual(hasAttribute(e, "stroke-linecap"), true);
+  assert.strictEqual(getAttribute(e, "stroke-linecap"), "round");
+});
+
+test("SVG descendant attribute name mapping with root", () => {
+  const circle = {
+    ...DIV,
+    tagName: "circle" as const,
+    properties: { strokeLinecap: "round" },
+  };
+  const root = {
+    type: "root" as const,
+    children: [
+      {
+        ...DIV,
+        tagName: "svg" as const,
+        children: [circle],
+      },
+    ],
+  };
+  const unrelatedRoot = { type: "root" as const, children: [] };
+
+  assert.strictEqual(
+    toHtml(root),
+    '<svg><circle stroke-linecap="round"></circle></svg>',
+    "prerequisite",
+  );
+  assert.strictEqual(getAttribute(circle, "stroke-linecap"), null);
+  assert.strictEqual(getAttribute(circle, "stroke-linecap", { root }), "round");
+  assert.strictEqual(hasAttribute(circle, "stroke-linecap", { root }), true);
+  assert.strictEqual(
+    getAttribute(circle, "stroke-linecap", { root: unrelatedRoot }),
+    null,
+  );
+});
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function deleteProperty(obj: any, key: PropertyKey) {
   delete obj[key];
@@ -328,6 +404,11 @@ test('toHtml also accept "data-foo"', () => {
     '<div data-foo="b" data-foo="a"></div>',
     "prerequisite",
   );
+  assert.strictEqual(
+    toHtml({ ...DIV, properties: { dataFoo: null, "data-foo": "b" } }),
+    '<div data-foo="b"></div>',
+    "prerequisite",
+  );
   assert.deepStrictEqual(
     deleteProperty(
       fromHtml('<div data-foo="a" data-foo="b"></div>', { fragment: true })
@@ -362,6 +443,13 @@ test('toHtml also accept "data-foo"', () => {
   assert.strictEqual(
     getAttribute(
       { ...DIV, properties: { "data-foo": "b", dataFoo: "a" } },
+      "data-foo",
+    ),
+    "b",
+  );
+  assert.strictEqual(
+    getAttribute(
+      { ...DIV, properties: { dataFoo: null, "data-foo": "b" } },
       "data-foo",
     ),
     "b",
