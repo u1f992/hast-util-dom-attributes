@@ -1,7 +1,7 @@
 {
-  "name": "hast-util-get-attribute",
-  "version": "1.1.1",
-  "description": "getAttribute and hasAttribute for hast Element type.",
+  "name": "hast-util-dom-attributes",
+  "version": "0.0.0",
+  "description": "getAttribute, hasAttribute, and setAttribute for hast elements, consistent with the DOM.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
@@ -14,9 +14,9 @@
   "author": "Koutaro Mukai",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/u1f992/hast-util-get-attribute.git"
+    "url": "git+https://github.com/u1f992/hast-util-dom-attributes.git"
   },
-  "homepage": "https://github.com/u1f992/hast-util-get-attribute",
+  "homepage": "https://github.com/u1f992/hast-util-dom-attributes",
   "license": "MIT",
   "type": "module",
   "devDependencies": {
