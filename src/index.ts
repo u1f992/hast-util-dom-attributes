@@ -102,3 +102,18 @@ export function setAttribute(
   element.properties ??= {};
   element.properties[info.property] = value;
 }
+
+// Ordered set parsing splits on WHATWG Infra's ASCII whitespace: https://infra.spec.whatwg.org/#ascii-whitespace
+const ASCII_WHITESPACE = /[\t\n\f\r ]+/u;
+
+function parseClassList(value: string): string[] {
+  return [...new Set(value.split(ASCII_WHITESPACE).filter(Boolean))];
+}
+
+export function getClassList(element: Readonly<hast.Element>): string[] {
+  return parseClassList(getAttribute(element, "class") ?? "");
+}
+
+export function setClassList(element: hast.Element, classNames: readonly string[]): void {
+  setAttribute(element, "class", parseClassList(classNames.join(" ")).join(" "));
+}

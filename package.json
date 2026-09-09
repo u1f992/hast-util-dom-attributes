@@ -1,7 +1,7 @@
 {
   "name": "hast-util-dom-attributes",
   "version": "1.0.0",
-  "description": "getAttribute, hasAttribute, and setAttribute for hast elements, consistent with the DOM.",
+  "description": "Attribute utilities for hast elements, consistent with the DOM.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
