@@ -9,6 +9,8 @@ export interface GetAttributeOptions {
 
 export type SetAttributeOptions = GetAttributeOptions;
 
+export type NormalizeAttributesOptions = GetAttributeOptions;
+
 function findElementSpace(
   parent: Readonly<hast.Root | hast.Element>,
   target: Readonly<hast.Element>,
@@ -116,4 +118,21 @@ export function getClassList(element: Readonly<hast.Element>): string[] {
 
 export function setClassList(element: hast.Element, classNames: readonly string[]): void {
   setAttribute(element, "class", parseClassList(classNames.join(" ")).join(" "));
+}
+
+export function normalizeAttributes(
+  element: Readonly<hast.Element>,
+  options?: Readonly<NormalizeAttributesOptions>,
+): hast.Element {
+  const schema = findElementSchema(element, options?.root);
+  const properties = element.properties ?? {};
+  const normalized = new Map<string, hast.Properties[string]>();
+  for (const name in properties) {
+    const info = find(schema, name);
+    if (stringifyAttributeValue(info, properties[name]) === null) continue;
+    const attribute = schema.space === "html" ? info.attribute.toLowerCase() : info.attribute;
+    const property = find(schema, attribute).property;
+    if (!normalized.has(property)) normalized.set(property, properties[name]);
+  }
+  return { ...element, properties: Object.fromEntries(normalized) };
 }
