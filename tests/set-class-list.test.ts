@@ -11,7 +11,7 @@ void test("sets class names on HTML and SVG elements", () => {
   for (const tagName of ["div", "svg"]) {
     const element: hast.Element = { type: "element", tagName, children: [] };
 
-    assert.strictEqual(setClassList(element, classNames), undefined);
+    element.properties = setClassList(element, classNames);
 
     assert.deepStrictEqual(element.properties, { className: "foo bar" });
 
@@ -32,12 +32,12 @@ void test("replaces existing classes without retaining the input array", () => {
   };
   const classNames = ["new"];
 
-  setClassList(element, classNames);
+  element.properties = setClassList(element, classNames);
   classNames.push("later");
 
   assert.strictEqual(toHtml(element), '<div class="new" id="example"></div>');
 
-  setClassList(element, []);
+  element.properties = setClassList(element, []);
 
   assert.strictEqual(toHtml(element), '<div class="" id="example"></div>');
   assert.deepStrictEqual(getClassList(element), []);
@@ -46,8 +46,38 @@ void test("replaces existing classes without retaining the input array", () => {
 void test("preserves non-ASCII whitespace within class names", () => {
   const element: hast.Element = { type: "element", tagName: "div", children: [] };
 
-  setClassList(element, [" a\u00a0b ", "c\vd", "a\u00a0b"]);
+  element.properties = setClassList(element, [" a\u00a0b ", "c\vd", "a\u00a0b"]);
 
   assert.deepStrictEqual(element.properties, { className: "a\u00a0b c\vd" });
   assert.deepStrictEqual(getClassList(element), ["a\u00a0b", "c\vd"]);
+});
+
+void test("preserves normalized SVG properties when setting class names with root", () => {
+  const element: hast.Element = {
+    type: "element",
+    tagName: "g",
+    properties: { viewBox: "0 0 10 10", "stroke-linecap": "round", class: "old" },
+    children: [],
+  };
+  const root: hast.Root = {
+    type: "root",
+    children: [{ type: "element", tagName: "svg", children: [element] }],
+  };
+  const properties = setClassList(element, ["new"], { root });
+  assert.deepStrictEqual(properties, {
+    viewBox: "0 0 10 10",
+    strokeLineCap: "round",
+    className: "new",
+  });
+  assert.deepStrictEqual(element.properties, {
+    viewBox: "0 0 10 10",
+    "stroke-linecap": "round",
+    class: "old",
+  });
+  element.properties = properties;
+  assert.deepStrictEqual(getClassList(element, { root }), ["new"]);
+  assert.strictEqual(
+    toHtml(root),
+    '<svg><g viewBox="0 0 10 10" stroke-linecap="round" class="new"></g></svg>',
+  );
 });

@@ -14,7 +14,7 @@ const DIV = {
 
 void test("initializes missing or undefined properties", () => {
   for (const element of [{ ...DIV }, { ...DIV, properties: undefined }] as hast.Element[]) {
-    assert.strictEqual(setAttribute(element, "class", "example"), undefined);
+    element.properties = setAttribute(element, "class", "example");
     assert.deepStrictEqual(element.properties, { className: "example" });
     assert.strictEqual(toHtml(element), '<div class="example"></div>');
   }
@@ -22,20 +22,21 @@ void test("initializes missing or undefined properties", () => {
 
 void test("overwrites a resolved property while preserving other properties", () => {
   const properties = { className: "old", id: "example" };
-  const element = { ...DIV, properties };
+  const element: hast.Element = { ...DIV, properties };
 
-  setAttribute(element, "CLASS", "new");
+  element.properties = setAttribute(element, "CLASS", "new");
 
-  assert.strictEqual(element.properties, properties);
+  assert.notStrictEqual(element.properties, properties);
+  assert.deepStrictEqual(properties, { className: "old", id: "example" });
   assert.deepStrictEqual(element.properties, { className: "new", id: "example" });
 });
 
 void test("resolves HTML, data, and unknown attribute names", () => {
   const element: hast.Element = { ...DIV };
 
-  setAttribute(element, "for", "input");
-  setAttribute(element, "data-foo-bar", "data");
-  setAttribute(element, "custom-attribute", "custom");
+  element.properties = setAttribute(element, "for", "input");
+  element.properties = setAttribute(element, "data-foo-bar", "data");
+  element.properties = setAttribute(element, "custom-attribute", "custom");
 
   assert.deepStrictEqual(element.properties, {
     htmlFor: "input",
@@ -51,8 +52,8 @@ void test("normalizes data attribute and property names to the same key", () => 
   ] as const) {
     const element: hast.Element = { ...DIV };
 
-    setAttribute(element, firstName, "old");
-    setAttribute(element, secondName, "new");
+    element.properties = setAttribute(element, firstName, "old");
+    element.properties = setAttribute(element, secondName, "new");
 
     assert.deepStrictEqual(element.properties, { dataFoo: "new" });
     assert.strictEqual(toHtml(element), '<div data-foo="new"></div>');
@@ -65,9 +66,9 @@ void test("normalizes data attribute and property names to the same key", () => 
 void test("resolves SVG attributes on a standalone svg element", () => {
   const element: hast.Element = { ...DIV, tagName: "svg" };
 
-  setAttribute(element, "stroke-linecap", "round");
-  setAttribute(element, "viewBox", "0 0 10 10");
-  setAttribute(element, "xlink:href", "#example");
+  element.properties = setAttribute(element, "stroke-linecap", "round");
+  element.properties = setAttribute(element, "viewBox", "0 0 10 10");
+  element.properties = setAttribute(element, "xlink:href", "#example");
 
   assert.deepStrictEqual(element.properties, {
     strokeLineCap: "round",
@@ -94,7 +95,7 @@ void test("resolves a nested SVG descendant using root and element identity", ()
   };
   const options: Readonly<SetAttributeOptions> = { root };
 
-  setAttribute(circle, "stroke-linecap", "round", options);
+  circle.properties = setAttribute(circle, "stroke-linecap", "round", options);
 
   assert.deepStrictEqual(circle.properties, { strokeLineCap: "round" });
   assert.strictEqual(unrelatedCircle.properties, undefined);
@@ -111,7 +112,7 @@ void test("keeps HTML siblings in HTML context after traversing SVG", () => {
     children: [{ ...DIV, tagName: "svg" }, element],
   };
 
-  setAttribute(element, "stroke-linecap", "round", { root });
+  element.properties = setAttribute(element, "stroke-linecap", "round", { root });
 
   assert.deepStrictEqual(element.properties, { "stroke-linecap": "round" });
 });
@@ -132,7 +133,7 @@ void test("finds SVG descendants inside HTML template content", () => {
     ],
   };
 
-  setAttribute(circle, "stroke-linecap", "round", { root });
+  circle.properties = setAttribute(circle, "stroke-linecap", "round", { root });
 
   assert.deepStrictEqual(circle.properties, { strokeLineCap: "round" });
   assert.strictEqual(
@@ -147,8 +148,8 @@ void test("falls back to the element tag name without a containing root", () => 
     const circle: hast.Element = { ...DIV, tagName: "circle" };
     const svg: hast.Element = { ...DIV, tagName: "svg" };
 
-    setAttribute(circle, "stroke-linecap", "round", options);
-    setAttribute(svg, "stroke-linecap", "round", options);
+    circle.properties = setAttribute(circle, "stroke-linecap", "round", options);
+    svg.properties = setAttribute(svg, "stroke-linecap", "round", options);
 
     assert.deepStrictEqual(circle.properties, { "stroke-linecap": "round" });
     assert.deepStrictEqual(svg.properties, { strokeLineCap: "round" });

@@ -9,8 +9,6 @@ export interface GetAttributeOptions {
 
 export type SetAttributeOptions = GetAttributeOptions;
 
-export type NormalizeAttributesOptions = GetAttributeOptions;
-
 function findElementSpace(
   parent: Readonly<hast.Root | hast.Element>,
   target: Readonly<hast.Element>,
@@ -63,26 +61,65 @@ function stringifyAttributeValue(
   return String(value);
 }
 
+function findPropertyInfo(schema: typeof html, name: string) {
+  const info = find(schema, name);
+  // property-information 6 uses a global dash regexp whose lastIndex survives find() calls.
+  // For example, repeated lookups can alternate between datafoo-bar and data-foo-bar.
+  // This override stabilizes name resolution inside these utilities. hast-util-to-html 8
+  // calls find() independently, so later serialization can still exhibit that alternation
+  // even when the returned properties preserve the original key. Serializer comparisons
+  // must start from the same regexp state to distinguish this dependency behavior from
+  // attribute loss or renaming introduced here.
+  if (/^data[-\w.:]+$/i.test(name) && name.charAt(4) !== "-" && /-[a-z]/.test(name.slice(4))) {
+    return Object.create(info, {
+      attribute: { value: name },
+      property: { value: name },
+    }) as typeof info;
+  }
+  return info;
+}
+
+function normalizeInfo(schema: typeof html, info: ReturnType<typeof find>) {
+  const attribute =
+    schema.space === "html"
+      ? info.attribute.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+      : info.attribute;
+  const canonical = findPropertyInfo(schema, attribute);
+  const serialized =
+    canonical.property === attribute
+      ? attribute
+      : findPropertyInfo(schema, canonical.property).attribute;
+  const serializedAttribute =
+    schema.space === "html"
+      ? serialized.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+      : serialized;
+  return {
+    info: canonical,
+    property: serializedAttribute === attribute ? canonical.property : attribute,
+  };
+}
+
+function normalizeProperties(properties: hast.Element["properties"], schema: typeof html) {
+  const normalized = new Map<string, hast.Properties[string]>();
+  for (const name in properties ?? {}) {
+    const info = findPropertyInfo(schema, name);
+    const value = properties?.[name];
+    if (stringifyAttributeValue(info, value) === null) continue;
+    const { property } = normalizeInfo(schema, info);
+    if (!normalized.has(property)) normalized.set(property, value);
+  }
+  return normalized;
+}
+
 export function getAttribute(
   element: Readonly<hast.Element>,
   qualifiedName: string,
   options?: Readonly<GetAttributeOptions>,
 ): string | null {
   const schema = findElementSchema(element, options?.root);
-  const requestedInfo = find(schema, qualifiedName);
-  const requestedAttribute =
-    schema.space === "html" ? requestedInfo.attribute.toLowerCase() : requestedInfo.attribute;
-  const props = (element.properties ?? {}) as NonNullable<hast.Element["properties"]>;
-
-  for (const propertyName in props) {
-    const propertyInfo = find(schema, propertyName);
-    const propertyAttribute =
-      schema.space === "html" ? propertyInfo.attribute.toLowerCase() : propertyInfo.attribute;
-    if (propertyAttribute !== requestedAttribute) continue;
-    const value = stringifyAttributeValue(propertyInfo, props[propertyName]);
-    if (value !== null) return value;
-  }
-  return null;
+  const properties = normalizeProperties(element.properties, schema);
+  const { info, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
+  return stringifyAttributeValue(info, properties.get(property));
 }
 
 export function hasAttribute(
@@ -94,15 +131,16 @@ export function hasAttribute(
 }
 
 export function setAttribute(
-  element: hast.Element,
+  element: Readonly<hast.Element>,
   qualifiedName: string,
   value: string,
   options?: Readonly<SetAttributeOptions>,
-): void {
+): hast.Properties {
   const schema = findElementSchema(element, options?.root);
-  const info = find(schema, qualifiedName);
-  element.properties ??= {};
-  element.properties[info.property] = value;
+  const properties = normalizeProperties(element.properties, schema);
+  const { property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
+  properties.set(property, value);
+  return Object.fromEntries(properties);
 }
 
 // Ordered set parsing splits on WHATWG Infra's ASCII whitespace: https://infra.spec.whatwg.org/#ascii-whitespace
@@ -112,27 +150,17 @@ function parseClassList(value: string): string[] {
   return [...new Set(value.split(ASCII_WHITESPACE).filter(Boolean))];
 }
 
-export function getClassList(element: Readonly<hast.Element>): string[] {
-  return parseClassList(getAttribute(element, "class") ?? "");
-}
-
-export function setClassList(element: hast.Element, classNames: readonly string[]): void {
-  setAttribute(element, "class", parseClassList(classNames.join(" ")).join(" "));
-}
-
-export function normalizeAttributes(
+export function getClassList(
   element: Readonly<hast.Element>,
-  options?: Readonly<NormalizeAttributesOptions>,
-): hast.Element {
-  const schema = findElementSchema(element, options?.root);
-  const properties = element.properties ?? {};
-  const normalized = new Map<string, hast.Properties[string]>();
-  for (const name in properties) {
-    const info = find(schema, name);
-    if (stringifyAttributeValue(info, properties[name]) === null) continue;
-    const attribute = schema.space === "html" ? info.attribute.toLowerCase() : info.attribute;
-    const property = find(schema, attribute).property;
-    if (!normalized.has(property)) normalized.set(property, properties[name]);
-  }
-  return { ...element, properties: Object.fromEntries(normalized) };
+  options?: Readonly<GetAttributeOptions>,
+): string[] {
+  return parseClassList(getAttribute(element, "class", options) ?? "");
+}
+
+export function setClassList(
+  element: Readonly<hast.Element>,
+  classNames: readonly string[],
+  options?: Readonly<SetAttributeOptions>,
+): hast.Properties {
+  return setAttribute(element, "class", parseClassList(classNames.join(" ")).join(" "), options);
 }
