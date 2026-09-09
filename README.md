@@ -1,6 +1,6 @@
 # hast-util-dom-attributes
 
-`getAttribute`, `hasAttribute`, `setAttribute`, `getClassList`, `setClassList`, and `normalizeAttributes` for [hast](https://github.com/syntax-tree/hast) elements, consistent with the DOM.
+Attribute utilities for hast elements, consistent with the DOM.
 
 In hast, the values of the `properties` record may be, in addition to the intuitively reasonable `string`, `boolean`, `number`, and `(string | number)[]`, also `null` and `undefined` ([v2](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/hast/v2/index.d.ts)/[v3](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/hast/index.d.ts)). This is convenient when constructing a tree, but things get a bit complicated when you want to check for presence or obtain a string in a type-safe way.
 
