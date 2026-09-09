@@ -1,6 +1,6 @@
 # hast-util-get-attribute
 
-`getAttribute` and `hasAttribute` for [hast](https://github.com/syntax-tree/hast) `Element` type.
+`getAttribute`, `hasAttribute`, and `setAttribute` for [hast](https://github.com/syntax-tree/hast) `Element` type.
 
 In hast, the values of the `properties` record may be, in addition to the intuitively reasonable `string`, `boolean`, `number`, and `(string | number)[]`, also `null` and `undefined` ([v2](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/hast/v2/index.d.ts)/[v3](https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/hast/index.d.ts)). This is convenient when constructing a tree, but things get a bit complicated when you want to check for presence or obtain a string in a type-safe way.
 
@@ -20,3 +20,5 @@ Below are the results observed from the input/output of [hast-util-to-html](http
 | `{ foo: [] }`          | `<div foo=""></div>`       |
 | `{ foo: null }`        | `<div></div>`              |
 | `{ foo: undefined }`   | `<div></div>`              |
+
+Writing attributes with both camel case and kebab case names can create collisions. For example, both `dataFoo` and `data-foo` serialize to `data-foo`. If both keys are present, the resulting HTML contains duplicate attributes, and the value read by the DOM or `getAttribute` depends on their insertion order. Using `setAttribute` as the single entry point for writes normalizes both names to `dataFoo`, preventing this collision.

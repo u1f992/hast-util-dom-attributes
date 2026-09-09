@@ -7,6 +7,8 @@ export interface GetAttributeOptions {
   root?: Readonly<hast.Root>;
 }
 
+export type SetAttributeOptions = GetAttributeOptions;
+
 function findElementSpace(
   parent: Readonly<hast.Root | hast.Element>,
   target: Readonly<hast.Element>,
@@ -25,6 +27,11 @@ function findElementSpace(
     if (descendantSpace) return descendantSpace;
   }
   return undefined;
+}
+
+function findElementSchema(element: Readonly<hast.Element>, root?: Readonly<hast.Root>) {
+  const rootSpace = root ? findElementSpace(root, element, "html") : undefined;
+  return rootSpace === "svg" || (rootSpace === undefined && element.tagName === "svg") ? svg : html;
 }
 
 function stringifyAttributeValue(
@@ -59,9 +66,7 @@ export function getAttribute(
   qualifiedName: string,
   options?: Readonly<GetAttributeOptions>,
 ): string | null {
-  const rootSpace = options?.root ? findElementSpace(options.root, element, "html") : undefined;
-  const schema =
-    rootSpace === "svg" || (rootSpace === undefined && element.tagName === "svg") ? svg : html;
+  const schema = findElementSchema(element, options?.root);
   const requestedInfo = find(schema, qualifiedName);
   const requestedAttribute =
     schema.space === "html" ? requestedInfo.attribute.toLowerCase() : requestedInfo.attribute;
@@ -84,4 +89,16 @@ export function hasAttribute(
   options?: Readonly<GetAttributeOptions>,
 ): boolean {
   return getAttribute(element, qualifiedName, options) !== null;
+}
+
+export function setAttribute(
+  element: hast.Element,
+  qualifiedName: string,
+  value: string,
+  options?: Readonly<SetAttributeOptions>,
+): void {
+  const schema = findElementSchema(element, options?.root);
+  const info = find(schema, qualifiedName);
+  element.properties ??= {};
+  element.properties[info.property] = value;
 }
