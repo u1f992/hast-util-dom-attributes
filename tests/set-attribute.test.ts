@@ -1,6 +1,12 @@
-import { setAttribute, type SetAttributeOptions } from "../src/index.ts";
+import {
+  getAttribute,
+  setAttribute,
+  setClassList,
+  type SetAttributeOptions,
+} from "../src/index.ts";
 
 import type * as hast from "hast";
+import { matches, selectAll } from "hast-util-select";
 import { toHtml } from "hast-util-to-html";
 import { JSDOM } from "jsdom";
 import assert from "node:assert";
@@ -15,7 +21,7 @@ const DIV = {
 void test("initializes missing or undefined properties", () => {
   for (const element of [{ ...DIV }, { ...DIV, properties: undefined }] as hast.Element[]) {
     element.properties = setAttribute(element, "class", "example");
-    assert.deepStrictEqual(element.properties, { className: "example" });
+    assert.deepStrictEqual(element.properties, { className: ["example"] });
     assert.strictEqual(toHtml(element), '<div class="example"></div>');
   }
 });
@@ -28,7 +34,96 @@ void test("overwrites a resolved property while preserving other properties", ()
 
   assert.notStrictEqual(element.properties, properties);
   assert.deepStrictEqual(properties, { className: "old", id: "example" });
-  assert.deepStrictEqual(element.properties, { className: "new", id: "example" });
+  assert.deepStrictEqual(element.properties, { className: ["new"], id: "example" });
+});
+
+void test("stores class aliases as arrays for HTML and SVG class selectors", () => {
+  for (const tagName of ["div", "svg", "g"]) {
+    for (const qualifiedName of ["class", "className", "CLASS"]) {
+      const element: hast.Element = {
+        ...DIV,
+        tagName,
+        properties: { class: "old", className: ["previous"], id: "example" },
+      };
+      const root: hast.Root = {
+        type: "root",
+        children:
+          tagName === "g"
+            ? [{ ...DIV, tagName: "svg", properties: {}, children: [element] }]
+            : [element],
+      };
+
+      element.properties = setAttribute(element, qualifiedName, "foo bar", { root });
+
+      assert.deepStrictEqual(element.properties, { className: ["foo", "bar"], id: "example" });
+      assert.deepStrictEqual(selectAll(".foo.bar", root), [element]);
+      assert.deepStrictEqual(selectAll(".fo", root), []);
+      assert.deepStrictEqual(selectAll(".old, .previous", root), []);
+      assert.strictEqual(getAttribute(element, "class", { root }), "foo bar");
+    }
+  }
+});
+
+void test("splits class names on ASCII whitespace and preserves token order and duplicates", () => {
+  const element: hast.Element = { ...DIV };
+
+  element.properties = setAttribute(element, "class", "\tfoo\nbar\ffoo\r a\u00a0b c\vd ");
+
+  assert.deepStrictEqual(element.properties, {
+    className: ["foo", "bar", "foo", "a\u00a0b", "c\vd"],
+  });
+  assert.strictEqual(getAttribute(element, "class"), "foo bar foo a\u00a0b c\vd");
+  assert.strictEqual(matches(".foo.bar", element), true);
+  assert.strictEqual(matches(".a", element), false);
+  assert.strictEqual(matches(".c", element), false);
+});
+
+void test("keeps an empty class attribute as an empty array", () => {
+  for (const value of ["", "\t\n\f\r "]) {
+    const element: hast.Element = { ...DIV, properties: { className: ["old"] } };
+
+    element.properties = setAttribute(element, "class", value);
+
+    assert.deepStrictEqual(element.properties, { className: [] });
+    assert.strictEqual(getAttribute(element, "class"), "");
+    assert.strictEqual(toHtml(element), '<div class=""></div>');
+    assert.strictEqual(matches(".old", element), false);
+  }
+});
+
+void test("preserves class-name boundary whitespace in both setters", () => {
+  for (const tagName of ["div", "svg"]) {
+    const element: hast.Element = { ...DIV, tagName };
+    const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+    assert.ok(domElement);
+
+    for (const whitespace of ["\v", "\u00a0", "\u2003", "\u2028", "\u2029", "\ufeff"]) {
+      for (const value of [`${whitespace}foo`, `foo${whitespace}`, whitespace]) {
+        domElement.setAttribute("class", value);
+
+        for (const properties of [
+          setAttribute(element, "class", value),
+          setClassList(element, [value]),
+        ]) {
+          const updated = { ...element, properties };
+
+          assert.deepStrictEqual(properties.className, [...domElement.classList]);
+          assert.strictEqual(getAttribute(updated, "class"), domElement.getAttribute("class"));
+          assert.strictEqual(matches(".foo", updated), domElement.matches(".foo"));
+        }
+      }
+    }
+  }
+});
+
+void test("stores scalar attributes as strings for ID and attribute selectors", () => {
+  const element: hast.Element = { ...DIV };
+
+  element.properties = setAttribute(element, "id", "example");
+  element.properties = setAttribute(element, "data-label", "foo bar");
+
+  assert.deepStrictEqual(element.properties, { id: "example", dataLabel: "foo bar" });
+  assert.strictEqual(matches('#example[data-label="foo bar"]', element), true);
 });
 
 void test("resolves HTML, data, and unknown attribute names", () => {

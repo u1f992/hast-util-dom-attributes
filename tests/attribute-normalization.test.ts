@@ -151,7 +151,7 @@ void test("updates aliases and unknown HTML attribute casing without duplicates"
   target.properties = setAttribute(target, "CUSTOM", "new");
   target.properties = setAttribute(target, "dataFoo", "new");
   target.properties = setClassList(target, ["new"]);
-  assert.deepStrictEqual(target.properties, { className: "new", dataFoo: "new", custom: "new" });
+  assert.deepStrictEqual(target.properties, { className: ["new"], dataFoo: "new", custom: "new" });
   assert.strictEqual(getAttribute(target, "CUSTOM"), "new");
   assert.deepStrictEqual(getClassList(target), ["new"]);
   assert.strictEqual(toHtml(target), '<div class="new" data-foo="new" custom="new"></div>');
@@ -195,7 +195,7 @@ void test("supports readonly input for all operations without changing existing 
   const attributes: hast.Properties = setAttribute(element, "data-foo", "changed");
   const classes: hast.Properties = setClassList(element, ["new"]);
   assert.deepStrictEqual(attributes, { class: "old", dataFoo: "changed" });
-  assert.deepStrictEqual(classes, { className: "new", "data-foo": "original" });
+  assert.deepStrictEqual(classes, { className: ["new"], "data-foo": "original" });
   assert.notStrictEqual(attributes, element.properties);
   assert.notStrictEqual(classes, element.properties);
   assert.deepStrictEqual(element.properties, { class: "old", "data-foo": "original" });
@@ -282,7 +282,7 @@ void test("preserves an isolated mixed data property name across calls", () => {
       assert.deepStrictEqual(setAttribute(element, name, "updated"), { [name]: "updated" });
       assert.deepStrictEqual(setClassList(element, ["example"]), {
         [name]: "original",
-        className: "example",
+        className: ["example"],
       });
     }
     assert.deepStrictEqual(element.properties, { [name]: "original" });
@@ -324,7 +324,7 @@ void test("replaces all matching aliases including absent values at the first ma
   const properties = setClassList(element, ["new"]);
   assert.deepStrictEqual(properties, {
     id: "before",
-    className: "new",
+    className: ["new"],
     title: "between",
     "data-foo": "first",
     dataFoo: "second",

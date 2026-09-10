@@ -25,7 +25,7 @@ Writing attributes with both camel case and kebab case names can create collisio
 
 In hast, both `class` and `className` correspond to the HTML `class` attribute, and their values can be strings or arrays. For example, `{ class: "foo bar" }`, `{ class: ["foo", "bar"] }`, `{ className: "foo bar" }`, and `{ className: ["foo", "bar"] }` all serialize to `class="foo bar"`. Reading a property directly therefore requires handling both names and both value forms to determine which classes an element has. `getClassList` provides access to those classes without making callers account for these differences in representation.
 
-When writing class names back to hast, `setClassList` handles converting the list to an attribute value and choosing the corresponding property name, so callers do not need to manage the representation themselves.
+Hast consumers such as `hast-util-select` expect `className` to be an array of individual class names. `setAttribute` and `setClassList` produce that representation so class selectors match complete tokens.
 
 Removing an attribute also requires accounting for its aliases. Given `{ class: "foo", className: "bar" }`, deleting either key leaves a `class` attribute in the serialized HTML; both keys must be removed. `removeAttribute` removes all properties that represent the requested attribute, so callers do not need to find and delete each alias themselves.
 

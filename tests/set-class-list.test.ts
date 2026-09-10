@@ -1,6 +1,7 @@
 import { getClassList, setClassList } from "../src/index.ts";
 
 import type * as hast from "hast";
+import { matches } from "hast-util-select";
 import { toHtml } from "hast-util-to-html";
 import { JSDOM } from "jsdom";
 import assert from "node:assert";
@@ -13,7 +14,9 @@ void test("sets class names on HTML and SVG elements", () => {
 
     element.properties = setClassList(element, classNames);
 
-    assert.deepStrictEqual(element.properties, { className: "foo bar" });
+    assert.deepStrictEqual(element.properties, { className: ["foo", "bar"] });
+    assert.strictEqual(matches(".foo.bar", element), true);
+    assert.strictEqual(matches(".fo", element), false);
 
     const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
     assert.ok(domElement);
@@ -35,10 +38,12 @@ void test("replaces existing classes without retaining the input array", () => {
   element.properties = setClassList(element, classNames);
   classNames.push("later");
 
+  assert.deepStrictEqual(element.properties, { className: ["new"], id: "example" });
   assert.strictEqual(toHtml(element), '<div class="new" id="example"></div>');
 
   element.properties = setClassList(element, []);
 
+  assert.deepStrictEqual(element.properties, { className: [], id: "example" });
   assert.strictEqual(toHtml(element), '<div class="" id="example"></div>');
   assert.deepStrictEqual(getClassList(element), []);
 });
@@ -48,7 +53,7 @@ void test("preserves non-ASCII whitespace within class names", () => {
 
   element.properties = setClassList(element, [" a\u00a0b ", "c\vd", "a\u00a0b"]);
 
-  assert.deepStrictEqual(element.properties, { className: "a\u00a0b c\vd" });
+  assert.deepStrictEqual(element.properties, { className: ["a\u00a0b", "c\vd"] });
   assert.deepStrictEqual(getClassList(element), ["a\u00a0b", "c\vd"]);
 });
 
@@ -67,7 +72,7 @@ void test("preserves unrelated SVG properties when setting class names with root
   assert.deepStrictEqual(properties, {
     viewBox: "0 0 10 10",
     "stroke-linecap": "round",
-    className: "new",
+    className: ["new"],
   });
   assert.deepStrictEqual(element.properties, {
     viewBox: "0 0 10 10",
@@ -75,6 +80,8 @@ void test("preserves unrelated SVG properties when setting class names with root
     class: "old",
   });
   element.properties = properties;
+  assert.strictEqual(matches(".new", element), true);
+  assert.strictEqual(matches(".ne", element), false);
   assert.deepStrictEqual(getClassList(element, { root }), ["new"]);
   assert.strictEqual(
     toHtml(root),

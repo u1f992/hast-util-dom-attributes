@@ -129,15 +129,17 @@ export function setAttribute(
 ): hast.Properties {
   const schema = findElementSchema(element, options?.root);
   const { attribute, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
+  const propertyValue =
+    property === "className" ? value.split(ASCII_WHITESPACE).filter(Boolean) : value;
   const properties = new Map<string, hast.Properties[string]>();
   for (const name in element.properties ?? {}) {
     if (attributeName(schema, findPropertyInfo(schema, name)) === attribute) {
-      properties.set(property, value);
+      properties.set(property, propertyValue);
     } else {
       properties.set(name, element.properties?.[name]);
     }
   }
-  properties.set(property, value);
+  properties.set(property, propertyValue);
   return Object.fromEntries(properties);
 }
 
