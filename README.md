@@ -27,13 +27,15 @@ In hast, both `class` and `className` correspond to the HTML `class` attribute, 
 
 When writing class names back to hast, `setClassList` handles converting the list to an attribute value and choosing the corresponding property name, so callers do not need to manage the representation themselves.
 
-External hast trees may already contain attribute names such as `class` or `data-foo`, while writes through these utilities use `className` or `dataFoo`. Reads return the first value that would be serialized for the requested attribute. Writes collapse aliases of the requested attribute into one property, preserving unrelated keys and values, including `null` and `undefined`. These values remain subject to the usual `toHtml` serialization rules shown above. Names that serialize to distinct attributes, such as `data--foo` and `data-foo`, remain distinct; property-name conversion is used only when it preserves the serialized attribute name. This lets callers use trees from other transforms without preparing their properties first.
+Removing an attribute also requires accounting for its aliases. Given `{ class: "foo", className: "bar" }`, deleting either key leaves a `class` attribute in the serialized HTML; both keys must be removed. `removeAttribute` removes all properties that represent the requested attribute, so callers do not need to find and delete each alias themselves.
 
-Reading attributes should not modify a shared tree, and writing attributes should let the caller decide when to update it. All utilities accept read-only elements. `setAttribute` and `setClassList` return a new `hast.Properties` record, which can be assigned to the original element while preserving its identity in the tree:
+External hast trees may already contain attribute names such as `class` or `data-foo`, while writes through these utilities use `className` or `dataFoo`. Reads return the first value that would be serialized for the requested attribute. `setAttribute` and `setClassList` collapse aliases of the requested attribute into one property, preserving unrelated keys and values, including `null` and `undefined`. These values remain subject to the usual `toHtml` serialization rules shown above. Names that serialize to distinct attributes, such as `data--foo` and `data-foo`, remain distinct; property-name conversion is used only when it preserves the serialized attribute name. This lets callers use trees from other transforms without preparing their properties first.
+
+Reading attributes should not modify a shared tree, and writing attributes should let the caller decide when to update it. All utilities accept read-only elements. `setAttribute`, `removeAttribute`, and `setClassList` return a new `hast.Properties` record, which can be assigned to the original element while preserving its identity in the tree:
 
 ```ts
 target.properties = setAttribute(target, "data-foo", "bar");
 target.properties = setClassList(target, ["foo", "bar"]);
 ```
 
-For nested SVG elements, pass `{ root }` to `getAttribute`, `hasAttribute`, `setAttribute`, `getClassList`, or `setClassList` so attribute names are resolved in the original element's namespace.
+For nested SVG elements, pass `{ root }` to these attribute utilities so attribute names are resolved in the original element's namespace.

@@ -9,6 +9,8 @@ export interface GetAttributeOptions {
 
 export type SetAttributeOptions = GetAttributeOptions;
 
+export type RemoveAttributeOptions = GetAttributeOptions;
+
 function findElementSpace(
   parent: Readonly<hast.Root | hast.Element>,
   target: Readonly<hast.Element>,
@@ -136,6 +138,22 @@ export function setAttribute(
     }
   }
   properties.set(property, value);
+  return Object.fromEntries(properties);
+}
+
+export function removeAttribute(
+  element: Readonly<hast.Element>,
+  qualifiedName: string,
+  options?: Readonly<RemoveAttributeOptions>,
+): hast.Properties {
+  const schema = findElementSchema(element, options?.root);
+  const attribute = attributeName(schema, findPropertyInfo(schema, qualifiedName));
+  const properties = new Map<string, hast.Properties[string]>();
+  for (const name in element.properties ?? {}) {
+    if (attributeName(schema, findPropertyInfo(schema, name)) !== attribute) {
+      properties.set(name, element.properties?.[name]);
+    }
+  }
   return Object.fromEntries(properties);
 }
 
