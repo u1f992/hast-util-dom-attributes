@@ -79,36 +79,20 @@ function findPropertyInfo(schema: typeof html, name: string) {
   return info;
 }
 
-function normalizeInfo(schema: typeof html, info: ReturnType<typeof find>) {
-  const attribute =
-    schema.space === "html"
-      ? info.attribute.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-      : info.attribute;
-  const canonical = findPropertyInfo(schema, attribute);
-  const serialized =
-    canonical.property === attribute
-      ? attribute
-      : findPropertyInfo(schema, canonical.property).attribute;
-  const serializedAttribute =
-    schema.space === "html"
-      ? serialized.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-      : serialized;
-  return {
-    info: canonical,
-    property: serializedAttribute === attribute ? canonical.property : attribute,
-  };
+function attributeName(schema: typeof html, info: ReturnType<typeof find>) {
+  return schema.space === "html"
+    ? info.attribute.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+    : info.attribute;
 }
 
-function normalizeProperties(properties: hast.Element["properties"], schema: typeof html) {
-  const normalized = new Map<string, hast.Properties[string]>();
-  for (const name in properties ?? {}) {
-    const info = findPropertyInfo(schema, name);
-    const value = properties?.[name];
-    if (stringifyAttributeValue(info, value) === null) continue;
-    const { property } = normalizeInfo(schema, info);
-    if (!normalized.has(property)) normalized.set(property, value);
-  }
-  return normalized;
+function normalizeInfo(schema: typeof html, info: ReturnType<typeof find>) {
+  const attribute = attributeName(schema, info);
+  const canonical = findPropertyInfo(schema, attribute);
+  const serialized = attributeName(schema, findPropertyInfo(schema, canonical.property));
+  return {
+    attribute,
+    property: serialized === attribute ? canonical.property : attribute,
+  };
 }
 
 export function getAttribute(
@@ -117,9 +101,14 @@ export function getAttribute(
   options?: Readonly<GetAttributeOptions>,
 ): string | null {
   const schema = findElementSchema(element, options?.root);
-  const properties = normalizeProperties(element.properties, schema);
-  const { info, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
-  return stringifyAttributeValue(info, properties.get(property));
+  const attribute = attributeName(schema, findPropertyInfo(schema, qualifiedName));
+  for (const name in element.properties ?? {}) {
+    const info = findPropertyInfo(schema, name);
+    if (attributeName(schema, info) !== attribute) continue;
+    const value = stringifyAttributeValue(info, element.properties?.[name]);
+    if (value !== null) return value;
+  }
+  return null;
 }
 
 export function hasAttribute(
@@ -137,8 +126,15 @@ export function setAttribute(
   options?: Readonly<SetAttributeOptions>,
 ): hast.Properties {
   const schema = findElementSchema(element, options?.root);
-  const properties = normalizeProperties(element.properties, schema);
-  const { property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
+  const { attribute, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
+  const properties = new Map<string, hast.Properties[string]>();
+  for (const name in element.properties ?? {}) {
+    if (attributeName(schema, findPropertyInfo(schema, name)) === attribute) {
+      properties.set(property, value);
+    } else {
+      properties.set(name, element.properties?.[name]);
+    }
+  }
   properties.set(property, value);
   return Object.fromEntries(properties);
 }

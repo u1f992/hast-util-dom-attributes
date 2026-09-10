@@ -52,7 +52,7 @@ void test("preserves non-ASCII whitespace within class names", () => {
   assert.deepStrictEqual(getClassList(element), ["a\u00a0b", "c\vd"]);
 });
 
-void test("preserves normalized SVG properties when setting class names with root", () => {
+void test("preserves unrelated SVG properties when setting class names with root", () => {
   const element: hast.Element = {
     type: "element",
     tagName: "g",
@@ -66,7 +66,7 @@ void test("preserves normalized SVG properties when setting class names with roo
   const properties = setClassList(element, ["new"], { root });
   assert.deepStrictEqual(properties, {
     viewBox: "0 0 10 10",
-    strokeLineCap: "round",
+    "stroke-linecap": "round",
     className: "new",
   });
   assert.deepStrictEqual(element.properties, {

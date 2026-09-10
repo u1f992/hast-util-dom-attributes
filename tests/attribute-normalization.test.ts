@@ -54,7 +54,11 @@ void test("uses one property key for aliases that serialize to the same data att
   }
   const element = { ...DIV, properties: { datafoo: "first", dataFoo: "second" } };
   assert.strictEqual(getAttribute(element, "data-foo"), "first");
-  assert.deepStrictEqual(setAttribute(element, "id", "x"), { dataFoo: "first", id: "x" });
+  assert.deepStrictEqual(setAttribute(element, "id", "x"), {
+    datafoo: "first",
+    dataFoo: "second",
+    id: "x",
+  });
 });
 
 void test("preserves empty attributes according to the hast v2 serializer schema", () => {
@@ -74,7 +78,7 @@ void test("preserves empty attributes according to the hast v2 serializer schema
   );
 });
 
-void test("normalizes aliases internally while keeping the first serialized value", () => {
+void test("reads the first serialized value and preserves unrelated aliases on writes", () => {
   for (const properties of [
     { class: "first", className: "second", "data-foo": "one", dataFoo: "two" },
     { className: "first", class: "second", dataFoo: "one", "data-foo": "two" },
@@ -90,7 +94,7 @@ void test("normalizes aliases internally while keeping the first serialized valu
     assert.strictEqual(getAttribute(element, "class"), dom.getAttribute("class"));
     assert.strictEqual(getAttribute(element, "data-foo"), dom.getAttribute("data-foo"));
     const updated = setAttribute(element, "title", "added");
-    assert.deepStrictEqual(Object.keys(updated), ["className", "dataFoo", "title"]);
+    assert.deepStrictEqual(updated, { ...properties, title: "added" });
     const normalizedDom = JSDOM.fragment(
       toHtml({ ...element, properties: updated }),
     ).firstElementChild;
@@ -100,7 +104,7 @@ void test("normalizes aliases internally while keeping the first serialized valu
   }
 });
 
-void test("preserves retained value types and omits absent attributes", () => {
+void test("preserves unrelated keys, value types, and absent attributes", () => {
   const element = {
     ...DIV,
     properties: {
@@ -110,16 +114,24 @@ void test("preserves retained value types and omits absent attributes", () => {
       tabindex: 0,
       title: "",
       ignored: null,
+      unset: undefined,
+      disabled: false,
+      invalid: NaN,
     },
   };
   const properties = setAttribute(element, "title", "");
   assert.deepStrictEqual(properties, {
     hidden: true,
     download: true,
-    className: ["b", "a"],
-    tabIndex: 0,
+    class: ["b", "a"],
+    tabindex: 0,
     title: "",
+    ignored: null,
+    unset: undefined,
+    disabled: false,
+    invalid: NaN,
   });
+  assert.strictEqual(properties.class, element.properties.class);
   assert.strictEqual(toHtml({ ...element, properties }), toHtml(element));
   assert.deepStrictEqual(setAttribute({ ...element, properties }, "title", ""), properties);
 });
@@ -182,8 +194,8 @@ void test("supports readonly input for all operations without changing existing 
   assert.deepStrictEqual(getClassList(element), ["old"]);
   const attributes: hast.Properties = setAttribute(element, "data-foo", "changed");
   const classes: hast.Properties = setClassList(element, ["new"]);
-  assert.deepStrictEqual(attributes, { className: "old", dataFoo: "changed" });
-  assert.deepStrictEqual(classes, { className: "new", dataFoo: "original" });
+  assert.deepStrictEqual(attributes, { class: "old", dataFoo: "changed" });
+  assert.deepStrictEqual(classes, { className: "new", "data-foo": "original" });
   assert.notStrictEqual(attributes, element.properties);
   assert.notStrictEqual(classes, element.properties);
   assert.deepStrictEqual(element.properties, { class: "old", "data-foo": "original" });
@@ -275,4 +287,54 @@ void test("preserves an isolated mixed data property name across calls", () => {
     }
     assert.deepStrictEqual(element.properties, { [name]: "original" });
   }
+});
+
+void test("reads only matching values and stops at the first serialized match", () => {
+  const properties = Object.defineProperties(
+    { class: null, className: ["first"] },
+    {
+      title: {
+        enumerable: true,
+        get() {
+          assert.fail("unrelated values must not be read");
+        },
+      },
+    },
+  );
+  const element = { ...DIV, properties };
+  assert.strictEqual(getAttribute(element, "class"), "first");
+  assert.strictEqual(getAttribute(element, "missing"), null);
+  assert.strictEqual(hasAttribute(element, "class"), true);
+  assert.deepStrictEqual(getClassList(element), ["first"]);
+});
+
+void test("replaces all matching aliases including absent values at the first matching position", () => {
+  const element = {
+    ...DIV,
+    properties: {
+      id: "before",
+      class: null,
+      title: "between",
+      className: undefined,
+      CLASS: false,
+      "data-foo": "first",
+      dataFoo: "second",
+    },
+  };
+  const properties = setClassList(element, ["new"]);
+  assert.deepStrictEqual(properties, {
+    id: "before",
+    className: "new",
+    title: "between",
+    "data-foo": "first",
+    dataFoo: "second",
+  });
+  assert.deepStrictEqual(Object.keys(properties), [
+    "id",
+    "className",
+    "title",
+    "data-foo",
+    "dataFoo",
+  ]);
+  assert.strictEqual(element.properties.class, null);
 });
