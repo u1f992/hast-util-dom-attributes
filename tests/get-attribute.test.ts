@@ -31,18 +31,6 @@ function assertAttributeMatchesDom(
   );
 }
 
-// FIXME: remove this test for hast@3
-void test("without properties (v2) => null", () => {
-  const e = { ...DIV };
-  assertAttributeMatchesDom(e, "foo", null);
-});
-
-// FIXME: remove this test for hast@3
-void test("properties: undefined (v2) => null", () => {
-  const e = { ...DIV, properties: undefined };
-  assertAttributeMatchesDom(e, "foo", null);
-});
-
 void test('does not contain "foo" => null', () => {
   const e = { ...DIV, properties: {} };
   assertAttributeMatchesDom(e, "foo", null);
@@ -103,11 +91,20 @@ void test("NaN => null", () => {
   assertAttributeMatchesDom(e, "foo", null);
 });
 
-void test('string value for a boolean attribute => ""', () => {
+void test("string value for a boolean attribute => the string", () => {
   const e = {
     ...DIV,
     tagName: "input" as const,
     properties: { disabled: "false" },
+  };
+  assertAttributeMatchesDom(e, "disabled", "false");
+});
+
+void test('attribute name as a boolean value => ""', () => {
+  const e = {
+    ...DIV,
+    tagName: "input" as const,
+    properties: { disabled: "disabled" },
   };
   assertAttributeMatchesDom(e, "disabled", "");
 });
@@ -142,6 +139,7 @@ void test("SVG descendant attribute name mapping with root", () => {
       {
         ...DIV,
         tagName: "svg" as const,
+        properties: {},
         children: [circle],
       },
     ],
@@ -156,16 +154,14 @@ void test("SVG descendant attribute name mapping with root", () => {
 });
 
 void test("class => className mapping", () => {
-  assertAttributeMatchesDom({ ...DIV, properties: { className: "a" } }, "class", "a");
   assertAttributeMatchesDom({ ...DIV, properties: { className: ["a"] } }, "class", "a");
-  assertAttributeMatchesDom({ ...DIV, properties: { className: "a b" } }, "class", "a b");
+  assertAttributeMatchesDom({ ...DIV, properties: { className: ["a b"] } }, "class", "a b");
   assertAttributeMatchesDom({ ...DIV, properties: { className: ["a", "b"] } }, "class", "a b");
 });
 
 void test("comma-separated attribute such as accept", () => {
-  assertAttributeMatchesDom({ ...DIV, properties: { accept: "a" } }, "accept", "a");
   assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a"] } }, "accept", "a");
-  assertAttributeMatchesDom({ ...DIV, properties: { accept: "a b" } }, "accept", "a b");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a b"] } }, "accept", "a b");
   assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a", "b"] } }, "accept", "a, b");
 });
 

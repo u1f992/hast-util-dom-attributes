@@ -15,25 +15,18 @@ import test from "node:test";
 const DIV = {
   type: "element" as const,
   tagName: "div" as const,
+  properties: {},
   children: [] as hast.ElementContent[],
 };
 
-void test("initializes missing or undefined properties", () => {
-  for (const element of [{ ...DIV }, { ...DIV, properties: undefined }] as hast.Element[]) {
-    element.properties = setAttribute(element, "class", "example");
-    assert.deepStrictEqual(element.properties, { className: ["example"] });
-    assert.strictEqual(toHtml(element), '<div class="example"></div>');
-  }
-});
-
 void test("overwrites a resolved property while preserving other properties", () => {
-  const properties = { className: "old", id: "example" };
+  const properties = { className: ["old"], id: "example" };
   const element: hast.Element = { ...DIV, properties };
 
   element.properties = setAttribute(element, "CLASS", "new");
 
   assert.notStrictEqual(element.properties, properties);
-  assert.deepStrictEqual(properties, { className: "old", id: "example" });
+  assert.deepStrictEqual(properties, { className: ["old"], id: "example" });
   assert.deepStrictEqual(element.properties, { className: ["new"], id: "example" });
 });
 
@@ -193,7 +186,7 @@ void test("resolves a nested SVG descendant using root and element identity", ()
   circle.properties = setAttribute(circle, "stroke-linecap", "round", options);
 
   assert.deepStrictEqual(circle.properties, { strokeLineCap: "round" });
-  assert.strictEqual(unrelatedCircle.properties, undefined);
+  assert.deepStrictEqual(unrelatedCircle.properties, {});
   assert.strictEqual(
     toHtml(root),
     '<circle></circle> <div><svg><g><circle stroke-linecap="round"></circle></g></svg></div>',

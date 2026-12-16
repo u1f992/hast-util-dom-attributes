@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 import assert from "node:assert";
 import test from "node:test";
 
-// hast-util-to-html@8.0.4 serializes class arrays with space-separated-tokens@2.0.2.
+// hast-util-to-html@9.0.7 serializes class arrays with space-separated-tokens@2.0.2.
 // Its stringify() calls .trim(), which removes NBSP, VT, and BOM at either end,
 // although these characters are part of class names under HTML's ASCII whitespace rules.
 // https://github.com/wooorm/space-separated-tokens/blob/faaabb2a4d24bf5c61cc7125484ca805ad0aae67/index.js#L23-L25
@@ -28,7 +28,7 @@ for (const setter of ["setAttribute", "setClassList"]) {
           "\ufeff",
         ];
         const serializedValues = values.map((value) => {
-          const element: hast.Element = { type: "element", tagName, children: [] };
+          const element: hast.Element = { type: "element", tagName, properties: {}, children: [] };
           element.properties =
             setter === "setAttribute"
               ? setAttribute(element, "class", value)

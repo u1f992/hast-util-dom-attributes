@@ -10,7 +10,7 @@ import test from "node:test";
 void test("sets class names on HTML and SVG elements", () => {
   const classNames = Object.freeze(["\tfoo ", "", "bar\nfoo", "\f\r "]);
   for (const tagName of ["div", "svg"]) {
-    const element: hast.Element = { type: "element", tagName, children: [] };
+    const element: hast.Element = { type: "element", tagName, properties: {}, children: [] };
 
     element.properties = setClassList(element, classNames);
 
@@ -49,7 +49,7 @@ void test("replaces existing classes without retaining the input array", () => {
 });
 
 void test("preserves non-ASCII whitespace within class names", () => {
-  const element: hast.Element = { type: "element", tagName: "div", children: [] };
+  const element: hast.Element = { type: "element", tagName: "div", properties: {}, children: [] };
 
   element.properties = setClassList(element, [" a\u00a0b ", "c\vd", "a\u00a0b"]);
 
@@ -66,7 +66,7 @@ void test("preserves unrelated SVG properties when setting class names with root
   };
   const root: hast.Root = {
     type: "root",
-    children: [{ type: "element", tagName: "svg", children: [element] }],
+    children: [{ type: "element", tagName: "svg", properties: {}, children: [element] }],
   };
   const properties = setClassList(element, ["new"], { root });
   assert.deepStrictEqual(properties, {

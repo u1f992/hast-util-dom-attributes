@@ -44,7 +44,10 @@ function stringifyAttributeValue(
 
   if (info.overloadedBoolean && (value === info.attribute || value === "")) {
     value = true;
-  } else if (info.boolean || (info.overloadedBoolean && typeof value !== "string")) {
+  } else if (
+    (info.boolean || info.overloadedBoolean) &&
+    (typeof value !== "string" || value === info.attribute || value === "")
+  ) {
     value = Boolean(value);
   }
 
@@ -65,9 +68,9 @@ function stringifyAttributeValue(
 
 function findPropertyInfo(schema: typeof html, name: string) {
   const info = find(schema, name);
-  // property-information 6 uses a global dash regexp whose lastIndex survives find() calls.
+  // property-information 7 uses a global dash regexp whose lastIndex survives find() calls.
   // For example, repeated lookups can alternate between datafoo-bar and data-foo-bar.
-  // This override stabilizes name resolution inside these utilities. hast-util-to-html 8
+  // This override stabilizes name resolution inside these utilities. hast-util-to-html 9
   // calls find() independently, so later serialization can still exhibit that alternation
   // even when the returned properties preserve the original key. Serializer comparisons
   // must start from the same regexp state to distinguish this dependency behavior from
@@ -104,10 +107,10 @@ export function getAttribute(
 ): string | null {
   const schema = findElementSchema(element, options?.root);
   const attribute = attributeName(schema, findPropertyInfo(schema, qualifiedName));
-  for (const name in element.properties ?? {}) {
+  for (const name in element.properties) {
     const info = findPropertyInfo(schema, name);
     if (attributeName(schema, info) !== attribute) continue;
-    const value = stringifyAttributeValue(info, element.properties?.[name]);
+    const value = stringifyAttributeValue(info, element.properties[name]);
     if (value !== null) return value;
   }
   return null;
@@ -132,11 +135,11 @@ export function setAttribute(
   const propertyValue =
     property === "className" ? value.split(ASCII_WHITESPACE).filter(Boolean) : value;
   const properties = new Map<string, hast.Properties[string]>();
-  for (const name in element.properties ?? {}) {
+  for (const name in element.properties) {
     if (attributeName(schema, findPropertyInfo(schema, name)) === attribute) {
       properties.set(property, propertyValue);
     } else {
-      properties.set(name, element.properties?.[name]);
+      properties.set(name, element.properties[name]);
     }
   }
   properties.set(property, propertyValue);
@@ -151,9 +154,9 @@ export function removeAttribute(
   const schema = findElementSchema(element, options?.root);
   const attribute = attributeName(schema, findPropertyInfo(schema, qualifiedName));
   const properties = new Map<string, hast.Properties[string]>();
-  for (const name in element.properties ?? {}) {
+  for (const name in element.properties) {
     if (attributeName(schema, findPropertyInfo(schema, name)) !== attribute) {
-      properties.set(name, element.properties?.[name]);
+      properties.set(name, element.properties[name]);
     }
   }
   return Object.fromEntries(properties);

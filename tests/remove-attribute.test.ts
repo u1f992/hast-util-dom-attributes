@@ -11,17 +11,15 @@ import { JSDOM } from "jsdom";
 import assert from "node:assert";
 import test from "node:test";
 
-const DIV = { type: "element" as const, tagName: "div", children: [] };
+const DIV = { type: "element" as const, tagName: "div", properties: {}, children: [] };
 
 void test("returns a new properties record when the attribute is absent", () => {
   for (const element of [
-    { ...DIV },
-    { ...DIV, properties: undefined },
     { ...DIV, properties: {} },
     { ...DIV, properties: { id: "example" } },
   ] as hast.Element[]) {
     const properties = removeAttribute(element, "missing");
-    assert.deepStrictEqual(properties, element.properties ?? {});
+    assert.deepStrictEqual(properties, element.properties);
     assert.notStrictEqual(properties, element.properties);
   }
 });

@@ -12,7 +12,7 @@ import { JSDOM } from "jsdom";
 import assert from "node:assert";
 import test from "node:test";
 
-const DIV = { type: "element" as const, tagName: "div", children: [] };
+const DIV = { type: "element" as const, tagName: "div", properties: {}, children: [] };
 
 void test("preserves non-ASCII case distinctions in HTML attribute names", () => {
   for (const properties of [
@@ -61,29 +61,26 @@ void test("uses one property key for aliases that serialize to the same data att
   });
 });
 
-void test("preserves empty attributes according to the hast v2 serializer schema", () => {
+void test("treats empty boolean attributes according to the hast v3 serializer schema", () => {
   const element: Readonly<hast.Element> = Object.freeze({
     ...DIV,
     tagName: "input",
     properties: Object.freeze({ alpha: "", credentialless: "" }),
   });
-  assert.strictEqual(toHtml(element), '<input alpha="" credentialless="">');
-  assert.strictEqual(getAttribute(element, "alpha"), "");
-  assert.strictEqual(getAttribute(element, "credentialless"), "");
+  assert.strictEqual(toHtml(element), "<input>");
+  assert.strictEqual(getAttribute(element, "alpha"), null);
+  assert.strictEqual(getAttribute(element, "credentialless"), null);
   const properties = setAttribute(element, "id", "x");
   assert.deepStrictEqual(properties, { alpha: "", credentialless: "", id: "x" });
-  assert.strictEqual(
-    toHtml({ ...element, properties }),
-    '<input alpha="" credentialless="" id="x">',
-  );
+  assert.strictEqual(toHtml({ ...element, properties }), '<input id="x">');
 });
 
 void test("reads the first serialized value and preserves unrelated aliases on writes", () => {
   for (const properties of [
-    { class: "first", className: "second", "data-foo": "one", dataFoo: "two" },
-    { className: "first", class: "second", dataFoo: "one", "data-foo": "two" },
+    { class: "first", className: ["second"], "data-foo": "one", dataFoo: "two" },
+    { className: ["first"], class: "second", dataFoo: "one", "data-foo": "two" },
     { class: null, className: ["first"], "data-foo": false, dataFoo: "one" },
-    { class: "", className: "second", "data-foo": 0, dataFoo: "two" },
+    { class: "", className: ["second"], "data-foo": 0, dataFoo: "two" },
   ]) {
     const element: Readonly<hast.Element> = Object.freeze({
       ...DIV,
@@ -141,7 +138,7 @@ void test("updates aliases and unknown HTML attribute casing without duplicates"
     ...DIV,
     properties: Object.freeze({
       class: "old",
-      className: "later",
+      className: ["later"],
       "data-foo": "old",
       CUSTOM: "first",
       custom: "later",
@@ -157,7 +154,7 @@ void test("updates aliases and unknown HTML attribute casing without duplicates"
   assert.strictEqual(toHtml(target), '<div class="new" data-foo="new" custom="new"></div>');
   assert.deepStrictEqual(element.properties, {
     class: "old",
-    className: "later",
+    className: ["later"],
     "data-foo": "old",
     CUSTOM: "first",
     custom: "later",
