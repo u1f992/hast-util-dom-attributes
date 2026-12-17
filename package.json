@@ -21,7 +21,7 @@
   "type": "module",
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^24.13.3",
+    "@types/node": "^24.19.5",
     "hast-util-select": "^7.0.0",
     "hast-util-to-html": "^9.0.7",
     "jsdom": "^31.3.0",
