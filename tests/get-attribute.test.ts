@@ -153,6 +153,39 @@ void test("SVG descendant attribute name mapping with root", () => {
   assert.strictEqual(hasAttribute(circle, "stroke-linecap", { root: unrelatedRoot }), false);
 });
 
+void test("SVG HTML integration points contain HTML and nested SVG", () => {
+  for (const tagName of ["foreignObject", "desc", "title"]) {
+    const label: hast.Element = { ...DIV, tagName: "label", properties: { htmlFor: ["input"] } };
+    const circle: hast.Element = {
+      ...DIV,
+      tagName: "circle",
+      properties: { strokeLinecap: "round" },
+    };
+    const integrationPoint: hast.Element = {
+      ...DIV,
+      tagName,
+      properties: { strokeLinecap: "butt" },
+      children: [
+        {
+          ...DIV,
+          properties: {},
+          children: [label, { ...DIV, tagName: "svg", properties: {}, children: [circle] }],
+        },
+      ],
+    };
+    const path: hast.Element = { ...DIV, tagName: "path", properties: { strokeLinecap: "square" } };
+    const root: hast.Root = {
+      type: "root",
+      children: [{ ...DIV, tagName: "svg", properties: {}, children: [integrationPoint, path] }],
+    };
+
+    assertAttributeMatchesDom(integrationPoint, "stroke-linecap", "butt", { root }, tagName);
+    assertAttributeMatchesDom(label, "for", "input", { root }, "label");
+    assertAttributeMatchesDom(circle, "stroke-linecap", "round", { root }, "circle");
+    assertAttributeMatchesDom(path, "stroke-linecap", "square", { root }, "path");
+  }
+});
+
 void test("class => className mapping", () => {
   assertAttributeMatchesDom({ ...DIV, properties: { className: ["a"] } }, "class", "a");
   assertAttributeMatchesDom({ ...DIV, properties: { className: ["a b"] } }, "class", "a b");

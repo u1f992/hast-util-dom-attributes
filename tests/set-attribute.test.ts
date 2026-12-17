@@ -205,6 +205,21 @@ void test("keeps HTML siblings in HTML context after traversing SVG", () => {
   assert.deepStrictEqual(element.properties, { "stroke-linecap": "round" });
 });
 
+void test("resolves HTML attributes inside SVG HTML integration points", () => {
+  for (const tagName of ["foreignObject", "desc", "title"]) {
+    const input: hast.Element = { ...DIV, tagName: "input", properties: { maxLength: 10 } };
+    const root: hast.Root = {
+      type: "root",
+      children: [{ ...DIV, tagName: "svg", children: [{ ...DIV, tagName, children: [input] }] }],
+    };
+
+    input.properties = setAttribute(input, "maxlength", "20", { root });
+
+    assert.deepStrictEqual(input.properties, { maxLength: "20" });
+    assert.strictEqual(toHtml(root), `<svg><${tagName}><input maxlength="20"></${tagName}></svg>`);
+  }
+});
+
 void test("finds SVG descendants inside HTML template content", () => {
   const circle: hast.Element = { ...DIV, tagName: "circle" };
   const root: hast.Root = {

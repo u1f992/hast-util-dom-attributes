@@ -11,6 +11,13 @@ export type SetAttributeOptions = GetAttributeOptions;
 
 export type RemoveAttributeOptions = GetAttributeOptions;
 
+// SVG elements defined as HTML integration points: https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point
+const SVG_HTML_INTEGRATION_POINTS: ReadonlySet<string> = new Set([
+  "foreignObject",
+  "desc",
+  "title",
+]);
+
 function findElementSpace(
   parent: Readonly<hast.Root | hast.Element>,
   target: Readonly<hast.Element>,
@@ -25,7 +32,9 @@ function findElementSpace(
     if (child.type !== "element") continue;
     const childSpace = space === "html" && child.tagName === "svg" ? "svg" : space;
     if (child === target) return childSpace;
-    const descendantSpace = findElementSpace(child, target, childSpace);
+    const contentSpace =
+      childSpace === "svg" && SVG_HTML_INTEGRATION_POINTS.has(child.tagName) ? "html" : childSpace;
+    const descendantSpace = findElementSpace(child, target, contentSpace);
     if (descendantSpace) return descendantSpace;
   }
   return undefined;
