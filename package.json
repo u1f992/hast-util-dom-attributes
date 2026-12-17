@@ -1,6 +1,6 @@
 {
   "name": "hast-util-dom-attributes",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Attribute utilities for hast elements, consistent with the DOM.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
