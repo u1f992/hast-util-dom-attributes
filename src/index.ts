@@ -147,12 +147,54 @@ export function hasAttribute(
   return getAttribute(element, qualifiedName, options) !== null;
 }
 
+/**
+ * Checks whether a string is a
+ * {@link https://dom.spec.whatwg.org/#valid-attribute-local-name | valid attribute local name}.
+ * A name is invalid if it is empty or contains any of the following:
+ *
+ * - ASCII whitespace: U+0009 TAB, U+000A LF, U+000C FF, U+000D CR, or U+0020 SPACE
+ * - U+0000 NULL
+ * - U+002F (/)
+ * - U+003D (=)
+ * - U+003E (>)
+ *
+ * @param name - String to check.
+ * @returns `true` if the string is a valid attribute local name; otherwise, `false`.
+ */
+export function isValidAttributeLocalName(name: string): boolean {
+  return /^[^\t\n\f\r \0/=>]+$/u.test(name);
+}
+
+/**
+ * Returns new properties for an element with the given attribute set.
+ *
+ * @param element - Element whose properties are read.
+ * @param qualifiedName - Attribute name, or a hast property name such as `className`.
+ * @param value - Attribute value.
+ * @param options - Options for resolving the namespace of the element.
+ * @returns New properties to assign to the element.
+ * @throws {@link DOMException} named `InvalidCharacterError` if `qualifiedName` is not a
+ * {@link https://dom.spec.whatwg.org/#valid-attribute-local-name | valid attribute local name}.
+ * A name is invalid if it is empty or contains any of the following:
+ *
+ * - ASCII whitespace: U+0009 TAB, U+000A LF, U+000C FF, U+000D CR, or U+0020 SPACE
+ * - U+0000 NULL
+ * - U+002F (/)
+ * - U+003D (=)
+ * - U+003E (>)
+ */
 export function setAttribute(
   element: Readonly<hast.Element>,
   qualifiedName: string,
   value: string,
   options?: Readonly<SetAttributeOptions>,
 ): hast.Properties {
+  if (!isValidAttributeLocalName(qualifiedName)) {
+    throw new DOMException(
+      `${JSON.stringify(qualifiedName)} is not a valid attribute local name`,
+      "InvalidCharacterError",
+    );
+  }
   const schema = findElementSchema(element, options?.root);
   const { attribute, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
   const propertyValue = parseAttributeValue(findPropertyInfo(schema, property), value);

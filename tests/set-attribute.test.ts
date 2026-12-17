@@ -1,6 +1,7 @@
 import {
   getAttribute,
   hasAttribute,
+  isValidAttributeLocalName,
   setAttribute,
   setClassList,
   type SetAttributeOptions,
@@ -19,6 +20,43 @@ const DIV = {
   properties: {},
   children: [] as hast.ElementContent[],
 };
+
+void test("throws for the same invalid attribute names as the DOM", () => {
+  const thrownName = (callback: () => unknown) => {
+    try {
+      callback();
+      return null;
+    } catch (error) {
+      return (error as DOMException).name;
+    }
+  };
+  const element: hast.Element = { ...DIV };
+  const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+  assert.ok(domElement);
+
+  const characters = Array.from({ length: 0x100 }, (_, code) => String.fromCharCode(code));
+  for (const qualifiedName of [
+    "",
+    ...characters.flatMap((character) => [character, `a${character}`, `${character}a`]),
+  ]) {
+    const domThrownName = thrownName(() => domElement.setAttribute(qualifiedName, ""));
+    assert.strictEqual(
+      thrownName(() => setAttribute(element, qualifiedName, "")),
+      domThrownName,
+      JSON.stringify(qualifiedName),
+    );
+    assert.strictEqual(
+      isValidAttributeLocalName(qualifiedName),
+      domThrownName === null,
+      JSON.stringify(qualifiedName),
+    );
+  }
+
+  assert.throws(
+    () => setAttribute(element, "a b", ""),
+    (error) => error instanceof DOMException && error.name === "InvalidCharacterError",
+  );
+});
 
 void test("overwrites a resolved property while preserving other properties", () => {
   const properties = { className: ["old"], id: "example" };
