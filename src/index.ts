@@ -70,7 +70,12 @@ function stringifyAttributeValue(
   }
   if (value === true) return "";
   if (Array.isArray(value)) {
-    return value.map((item) => String(item)).join(info.commaSeparated ? ", " : " ");
+    const list = value.map((item) => String(item)).join(info.commaSeparated ? ", " : " ");
+    // Splitting on commas yields no token after a comma that ends the string: "a," is ["a"] and "a, ," is ["a", ""].
+    // https://infra.spec.whatwg.org/#split-on-commas
+    // comma-separated-tokens therefore writes another comma after a trailing empty item.
+    // https://github.com/wooorm/comma-separated-tokens/blob/1c089f821008a95b4c001b5c288fa705506ea784/index.js#L64-L65
+    return info.commaSeparated && value.at(-1) === "" ? `${list},` : list;
   }
   return String(value);
 }

@@ -198,6 +198,15 @@ void test("comma-separated attribute such as accept", () => {
   assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a", "b"] } }, "accept", "a, b");
 });
 
+void test("empty items in a comma-separated attribute", () => {
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: [] } }, "accept", "");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: [""] } }, "accept", ",");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: ["", ""] } }, "accept", ", ,");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: ["", "a"] } }, "accept", ", a");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a", "", "b"] } }, "accept", "a, , b");
+  assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a", ""] } }, "accept", "a, ,");
+});
+
 void test('toHtml also accept "data-foo"', () => {
   assertAttributeMatchesDom({ ...DIV, properties: { dataFoo: "a" } }, "data-foo", "a");
   assertAttributeMatchesDom({ ...DIV, properties: { "data-foo": "a" } }, "data-foo", "a");
