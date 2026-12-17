@@ -207,6 +207,36 @@ void test("empty items in a comma-separated attribute", () => {
   assertAttributeMatchesDom({ ...DIV, properties: { accept: ["a", ""] } }, "accept", "a, ,");
 });
 
+// hast-util-to-html@9.0.7 serializes arrays of comma-separated attributes with comma-separated-tokens@2.0.3.
+// Its stringify() calls .trim(), which removes NBSP, VT, and BOM at either end,
+// although HTML excludes only surrounding ASCII whitespace from comma-separated tokens.
+// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#comma-separated-tokens
+// https://github.com/wooorm/comma-separated-tokens/blob/1c089f821008a95b4c001b5c288fa705506ea784/index.js#L67-L73
+void test(
+  "serialization preserves boundary whitespace of comma-separated tokens",
+  { todo: "comma-separated-tokens@2.0.3: stringify() trims token characters" },
+  () => {
+    const values = ["\u00a0", "\v", "\ufeff"].flatMap((whitespace) => [
+      `${whitespace}foo`,
+      `foo${whitespace}`,
+      whitespace,
+    ]);
+    const serializedValues = values.map((value) => {
+      const element: hast.Element = {
+        ...DIV,
+        tagName: "input",
+        properties: { accept: [value] },
+      };
+      assert.strictEqual(getAttribute(element, "accept"), value);
+      const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+      assert.ok(domElement);
+      return domElement.getAttribute("accept");
+    });
+
+    assert.deepStrictEqual(serializedValues, values);
+  },
+);
+
 void test('toHtml also accept "data-foo"', () => {
   assertAttributeMatchesDom({ ...DIV, properties: { dataFoo: "a" } }, "data-foo", "a");
   assertAttributeMatchesDom({ ...DIV, properties: { "data-foo": "a" } }, "data-foo", "a");
