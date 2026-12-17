@@ -47,7 +47,7 @@ function findElementSchema(element: Readonly<hast.Element>, root?: Readonly<hast
 
 function stringifyAttributeValue(
   info: ReturnType<typeof find>,
-  initialValue: NonNullable<hast.Element["properties"]>[string],
+  initialValue: hast.Properties[string],
 ): string | null {
   let value = initialValue;
 
