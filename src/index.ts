@@ -75,6 +75,15 @@ function stringifyAttributeValue(
   return String(value);
 }
 
+function parseAttributeValue(
+  info: ReturnType<typeof find>,
+  value: string,
+): string | string[] | true {
+  if (info.property === "className") return value.split(ASCII_WHITESPACE).filter(Boolean);
+  if (info.boolean && value === "") return true;
+  return value;
+}
+
 function findPropertyInfo(schema: typeof html, name: string) {
   const info = find(schema, name);
   // property-information 7 uses a global dash regexp whose lastIndex survives find() calls.
@@ -141,8 +150,7 @@ export function setAttribute(
 ): hast.Properties {
   const schema = findElementSchema(element, options?.root);
   const { attribute, property } = normalizeInfo(schema, findPropertyInfo(schema, qualifiedName));
-  const propertyValue =
-    property === "className" ? value.split(ASCII_WHITESPACE).filter(Boolean) : value;
+  const propertyValue = parseAttributeValue(findPropertyInfo(schema, property), value);
   const properties = new Map<string, hast.Properties[string]>();
   for (const name in element.properties) {
     if (attributeName(schema, findPropertyInfo(schema, name)) === attribute) {

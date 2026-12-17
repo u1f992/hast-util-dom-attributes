@@ -1,5 +1,6 @@
 import {
   getAttribute,
+  hasAttribute,
   setAttribute,
   setClassList,
   type SetAttributeOptions,
@@ -106,6 +107,56 @@ void test("preserves class-name boundary whitespace in both setters", () => {
         }
       }
     }
+  }
+});
+
+void test("sets boolean attributes to an empty string like the DOM", () => {
+  for (const qualifiedName of ["disabled", "DISABLED", "readonly", "download", "hidden"]) {
+    const element: hast.Element = { ...DIV, tagName: "input" };
+    const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+    assert.ok(domElement);
+
+    domElement.setAttribute(qualifiedName, "");
+    element.properties = setAttribute(element, qualifiedName, "");
+
+    assert.strictEqual(
+      getAttribute(element, qualifiedName),
+      domElement.getAttribute(qualifiedName),
+    );
+    assert.strictEqual(
+      hasAttribute(element, qualifiedName),
+      domElement.hasAttribute(qualifiedName),
+    );
+    const serializedElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+    assert.ok(serializedElement);
+    assert.strictEqual(serializedElement.outerHTML, domElement.outerHTML);
+  }
+});
+
+// getAttribute should return the attribute name here, as the DOM does, but
+// hast-util-to-html@9.0.7 omits a value equal to the name of a boolean or overloaded boolean attribute.
+// https://github.com/syntax-tree/hast-util-to-html/blob/a28501a81813e05ea919f10de5f66f0d8aa2af80/lib/handle/element.js#L192-L199
+// The omission preserves the meaning of most boolean attributes under the HTML Standard:
+// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes
+// It changes the meaning of download, whose value is a filename, so this appears to be an upstream bug:
+// https://html.spec.whatwg.org/multipage/links.html#attr-hyperlink-download
+void test("reads an attribute name set as its own value as an empty string", () => {
+  for (const [tagName, qualifiedName] of [
+    ["input", "disabled"],
+    ["a", "download"],
+  ] as const) {
+    const element: hast.Element = { ...DIV, tagName };
+    const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+    assert.ok(domElement);
+
+    domElement.setAttribute(qualifiedName, qualifiedName);
+    element.properties = setAttribute(element, qualifiedName, qualifiedName);
+
+    assert.strictEqual(domElement.getAttribute(qualifiedName), qualifiedName);
+    assert.strictEqual(getAttribute(element, qualifiedName), "");
+    const serializedElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+    assert.ok(serializedElement);
+    assert.strictEqual(serializedElement.getAttribute(qualifiedName), "");
   }
 });
 
