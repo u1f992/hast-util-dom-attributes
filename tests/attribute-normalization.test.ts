@@ -2,6 +2,7 @@ import {
   getAttribute,
   hasAttribute,
   getClassList,
+  removeAttribute,
   setAttribute,
   setClassList,
 } from "../src/index.ts";
@@ -11,6 +12,7 @@ import { toHtml } from "hast-util-to-html";
 import { JSDOM } from "jsdom";
 import assert from "node:assert";
 import test from "node:test";
+import { find, html, svg } from "property-information";
 
 const DIV = { type: "element" as const, tagName: "div", properties: {}, children: [] };
 
@@ -283,6 +285,33 @@ void test("preserves an isolated mixed data property name across calls", () => {
       });
     }
     assert.deepStrictEqual(element.properties, { [name]: "original" });
+  }
+});
+
+// constructor and __proto__ are valid attribute names in the DOM, but property-information@7.2.0 looks
+// names up with the in operator. It matches the members inherited from Object.prototype, so find()
+// returns undefined. hast-util-to-html@9.0.7 throws for the same reason. This is an upstream issue:
+// https://github.com/wooorm/property-information/blob/f6f547b1ab52429dba18dcee19fd1ef4c1212b78/lib/find.js#L48-L50
+void test("throws a TypeError for attribute names inherited from Object.prototype", () => {
+  for (const tagName of ["div", "svg"]) {
+    for (const name of ["constructor", "__proto__"]) {
+      const element: hast.Element = { ...DIV, tagName };
+      const domElement = JSDOM.fragment(toHtml(element)).firstElementChild;
+      assert.ok(domElement);
+      domElement.setAttribute(name, "value");
+      assert.strictEqual(domElement.getAttribute(name), "value");
+
+      assert.strictEqual(find(tagName === "svg" ? svg : html, name), undefined);
+      assert.throws(() => getAttribute(element, name), TypeError);
+      assert.throws(() => setAttribute(element, name, "value"), TypeError);
+      assert.throws(() => removeAttribute(element, name), TypeError);
+
+      const elementWithName: hast.Element = { ...element, properties: { [name]: "value" } };
+      assert.throws(() => getAttribute(elementWithName, "id"), TypeError);
+      assert.throws(() => setAttribute(elementWithName, "id", "value"), TypeError);
+      assert.throws(() => removeAttribute(elementWithName, "id"), TypeError);
+      assert.throws(() => toHtml(elementWithName), TypeError);
+    }
   }
 });
 
