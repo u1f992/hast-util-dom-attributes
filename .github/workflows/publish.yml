@@ -28,10 +28,10 @@ jobs:
           npm run build
           npm run test
           npm pack
-          npm publish --dry-run
+          npm publish --dry-run ./*.tgz
       - run: |
           gh release create "${VERSION}" --title "${VERSION}" --generate-notes
           gh release upload "${VERSION}" *.tgz
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: npm publish --access public
+      - run: npm publish --access public ./*.tgz
